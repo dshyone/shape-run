@@ -1,0 +1,16 @@
+[
+  { "name": "Manchester", "lat": 53.4808, "lon": -2.2426 },
+  { "name": "London", "lat": 51.5074, "lon": -0.1278 },
+  { "name": "Birmingham", "lat": 52.4862, "lon": -1.8904 },
+  { "name": "Bristol", "lat": 51.4545, "lon": -2.5879 },
+  { "name": "Leeds", "lat": 53.8008, "lon": -1.5491 },
+  { "name": "Glasgow", "lat": 55.8642, "lon": -4.2518 },
+  { "name": "Edinburgh", "lat": 55.9533, "lon": -3.1883 },
+  { "name": "Dublin", "lat": 53.3498, "lon": -6.2603 },
+  { "name": "Paris", "lat": 48.8566, "lon": 2.3522 },
+  { "name": "Berlin", "lat": 52.52, "lon": 13.405 },
+  { "name": "New York (Central Park)", "lat": 40.7829, "lon": -73.9654 },
+  { "name": "San Francisco", "lat": 37.7749, "lon": -122.4194 },
+  { "name": "Sydney", "lat": -33.8688, "lon": 151.2093 },
+  { "name": "Lagos (Ikoyi)", "lat": 6.4549, "lon": 3.4366 }
+]

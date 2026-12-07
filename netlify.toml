@@ -1,0 +1,12 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Environment variables to set in the Netlify site settings (not in this file):
+#   AREA_BUILD_TOKEN  required: any long random string. Lets area.ts start area-build-background.
+#                     Without it the cache answers 503 and the app downloads from Overpass itself.
+#   AREA_CONTACT      optional: a URL or address Overpass can reach you at (sent in the User-Agent).
