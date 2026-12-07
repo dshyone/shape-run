@@ -2,6 +2,11 @@
   command = "npm run build"
   publish = "dist"
 
+# Pin the Node version so the Netlify build matches what the project is tested on
+# (Vite 7 needs Node 20.19+ or 22.12+).
+[build.environment]
+  NODE_VERSION = "22"
+
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
