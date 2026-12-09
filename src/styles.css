@@ -84,7 +84,7 @@ input[type=range]{flex:1;accent-color:var(--route);min-width:0}
   .app{grid-template-columns:1fr;grid-template-rows:58vh auto;height:auto;min-height:100%}
   .mapwrap{order:-1;height:58vh}
   .rail{border-right:0;border-top:1px solid var(--line);overflow:visible;padding-right:max(16px, env(safe-area-inset-right, 0px));padding-left:max(16px, env(safe-area-inset-left, 0px))}
-  .hint{display:none}
+  .hint{left:12px;right:68px;top:12px;transform:none;white-space:normal;border-radius:12px;text-align:left;line-height:1.35;padding:7px 12px}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 /* Start pin: a marker on the map, left edge on the route's first point */
@@ -147,4 +147,18 @@ input[type=range]{flex:1;accent-color:var(--route);min-width:0}
   .load-bar{margin-bottom:6px}
   .load-hint{font-size:12px;margin-bottom:6px;line-height:1.35}
   .load-actions .btn{padding:7px 14px}
+}
+
+/* hint wording: the long version on wide screens, a short one on phones */
+.hint-narrow{display:none}
+@media (max-width:760px){.hint-wide{display:none}.hint-narrow{display:inline}}
+
+/* status messages: fixed to the bottom of a phone screen so they are seen wherever you are scrolled to; hidden but still announced elsewhere */
+.snackbar{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.snackbar-close{display:none}
+@media (max-width:760px){
+  .snackbar.is-open{position:fixed;z-index:30;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom, 0px));width:auto;height:auto;margin:0;padding:10px 8px 10px 14px;overflow:visible;clip:auto;white-space:normal;
+    display:flex;align-items:center;gap:8px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.3);font-size:13px;line-height:1.4}
+  .snackbar-text{flex:1;min-width:0}
+  .snackbar-close{display:grid;place-items:center;flex:none;width:36px;height:36px;border:0;border-radius:8px;background:var(--chip);color:var(--ink);font:400 20px/1 var(--font-body);cursor:pointer}
 }

@@ -3,6 +3,7 @@ import { FitThumb } from './components/FitThumb';
 import { MapCanvas } from './components/MapCanvas';
 import { LoadingCard } from './components/LoadingCard';
 import { RangeField } from './components/RangeField';
+import { Snackbar } from './components/Snackbar';
 import { autoFit } from './lib/autofit';
 import { fitDistance, fitSizeToTarget, type Fit } from './lib/fit';
 import { buildGpx, downloadGpx, gpxFilename } from './lib/gpx';
@@ -191,6 +192,13 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** On a phone the map is above the controls and may be scrolled out of sight: bring it into view before showing progress on it. */
+  const revealMap = () => {
+    if (!matchMedia('(max-width: 760px)').matches) return;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('mapwrap')?.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+  };
+
   /** Close the loading card and put focus back where the person started from. */
   const finishLoad = () => {
     setLoad(null);
@@ -208,6 +216,7 @@ export default function App() {
    */
   const locate = async () => {
     if (busyRef.current) return;
+    revealMap();
     if (!('geolocation' in navigator) || !window.isSecureContext) {
       const message = "This browser can't share your location here. You can still use the current map.";
       setStatus(message);
@@ -359,6 +368,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <Snackbar message={status} suppressed={load !== null} />
       <aside className="rail" aria-label="Route controls">
         <div className="brand">
           <h1>Shape<span>Run</span></h1>

@@ -160,6 +160,7 @@ export function MapCanvas(props: Props) {
           if (!p.graph || p.busy) return;
           const [x, y] = toLocal(p.graph, e.lngLat.lat, e.lngLat.lng);
           p.onSetPin(x, y);
+          setHintHidden(true); // they have found tap-to-set-start
         });
         attachShapeDrag(m);
       })
@@ -188,7 +189,6 @@ export function MapCanvas(props: Props) {
       box.addEventListener(
         'pointerdown',
         (e) => {
-          setHintHidden(true);
           if (drag) return finish(); // a second finger: stop moving the shape, let the map pinch
           if (e.pointerType === 'mouse' && e.button !== 0) return;
           const p = propsRef.current;
@@ -200,6 +200,7 @@ export function MapCanvas(props: Props) {
           m.dragPan.disable();
           box.setPointerCapture(e.pointerId);
           box.classList.add('dragging');
+          setHintHidden(true); // they have found drag-to-move
         },
         true,
       );
@@ -267,7 +268,12 @@ export function MapCanvas(props: Props) {
     <main className="mapwrap" id="mapwrap">
       <div ref={boxRef} id="map" role="application" aria-label="Street map with the shape and snapped route" />
       {error && <div className="hint" style={{ top: 64 }}>Could not load the map: {error}</div>}
-      {!hintHidden && <div className="hint">Drag the shape to move it · drag the map to pan · tap to set your start</div>}
+      {!hintHidden && (
+        <div className="hint">
+          <span className="hint-wide">Drag the shape to move it · drag the map to pan · tap to set your start</span>
+          <span className="hint-narrow">Tap the map to set your start · drag the shape to move it</span>
+        </div>
+      )}
       <div className="mapctl">
         <button className="mapbtn" aria-label="Zoom in" onClick={() => mapRef.current?.zoomIn()}>+</button>
         <button className="mapbtn" aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}>−</button>
