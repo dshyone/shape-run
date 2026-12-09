@@ -62,6 +62,7 @@ Newest first. Finding IDs (F-nn) link to the findings table.
 
 | ID | Date | Change | Heuristics that raised findings | Outcome |
 | --- | --- | --- | --- | --- |
+| A-007 | 2026-12-09 | The map credit on phones (F-18): what the data providers require, and whether the credit stays visible (a release and usability audit) | 1 improved; 8 checked | Read the OpenStreetMap Foundation's guidelines, OpenFreeMap's terms and the OpenMapTiles licence. OpenStreetMap allows the credit to collapse and OpenMapTiles is silent, so the credit is now never collapsed. F-18 fixed and re-rated Minor; one new finding, F-23. Self-audit. Checked at 375, 320 and 1280 px. Not checked: a real phone, contrast measured numerically, any legal review |
 | A-002 | 2026-12-09 | Phone fixes: a status bar fixed to the bottom of the screen so messages are seen wherever you are scrolled to; the map scrolls into view when a load starts; and a short "tap to set your start" hint on phones that stays until you use it. Also verified the Netlify badge was switched off | 1, 6 improved; 3, 9 raised new findings; 2, 4, 5, 7, 8, 10 checked | Fixes F-01 and F-05, confirms F-13 resolved. Five new findings (F-18 to F-22). Self-audit, not independent. Checked at 375 x 812 and 1280 x 800 with pointer events (not a real touchscreen). Not checked: a real phone, a real screen reader, keyboard tabbing to the dismiss button |
 | A-001 | 2026-12-09 | Loading state for "Use my location": a progress card over the map (three steps, what is happening now, elapsed time, a bar), the map flying to your location, Cancel and Esc, and error cards with Try again | 1, 3, 9 improved; 2, 4, 6, 7, 8, 10 checked; new findings F-14 to F-16 | Fixes F-02 and F-03, and F-04 for loading errors. Self-audit, not independent. Checked at 375 x 812, 768 x 1024, 1024 x 768 and 1280 x 800, with Esc and a pointer click, and a denied location. Not checked: a real screen reader, reduced motion in a browser, or any real user. See below |
 | A-000 | 2026-12-09 | Baseline audit of the whole app as it stood (v1.4: map, snap, auto-fit, location, start pin, GPX) | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | 13 findings (F-01 to F-13); see below |
@@ -90,11 +91,12 @@ Status is **Open**, **Fixed** (with the audit that fixed it), or **Untested** (n
 | F-15 | 1, 3 Visibility, control | Untested | The card's behaviour with a real screen reader, and with the reduced-motion setting turned on, has not been checked in a browser; only the markup and CSS were written for them (a hidden live region that updates when the step changes, no animation under reduced motion) | Untested |
 | F-16 | 3 Control | Minor | Cancelling while "Find your location" is waiting cannot stop the browser's own permission prompt: a late prompt may still appear, though its answer is ignored | Open |
 | F-17 | 1 Visibility | Untested | Whether "New areas take about a minute the first time" reassures people or puts them off, and whether the bar and timer are enough to keep them waiting, has not been tested with real people. The "about a minute" figure is from 33 to 55 second measurements, and slow servers can take longer | Untested |
-| F-18 | 1 Visibility | Major, to confirm | On phones the map credit collapses to a small "i" button after the first map interaction (MapLibre's compact mode), so the credit text is not visible unless tapped. Whether that meets the data providers' attribution terms has not been checked. Setting the control to stay expanded is a small change | Open |
+| F-18 | 1 Visibility | Minor (re-rated from Major) | On phones the map credit collapsed to an "i" button after the first interaction. OpenStreetMap's guidelines allow that, but OpenMapTiles asks for its credit to be visibly shown and is silent on collapsing, so the credit is now never collapsed | Fixed (A-007) |
 | F-19 | 3 Control | Minor | Status messages in the new bar fade after 5 to 10 seconds. A slow reader, or someone using zoom, can miss one. The same text stays in the control panel, and the bar can be dismissed, but not paused | Open |
 | F-20 | 8 Minimalism | Cosmetic | On laptops the hint pill stays at the top of the map until you drag the shape or tap to set a start (before, it vanished on the first touch), which is a little clutter for someone who never needs it | Open |
 | F-21 | 7, 1 Flexibility, visibility | Untested | The new bar and hint have not been tried on a real touchscreen (tap versus pan and pinch), with a real screen reader, or by tabbing to the dismiss button | Untested |
 | F-22 | 9 Errors | Minor | Messages that need action ("No room to search here", clipboard blocked) now appear in a bar that fades, instead of staying put. They remain in the control panel, but on a phone that is below the map | Open |
+| F-23 | 1 Visibility | Minor | The map credit text is small (11 px) on a pale translucent strip. It reads clearly in screenshots on phone and laptop, but its contrast has not been measured against an accessibility standard | Open |
 
 **What the baseline found working well:** buttons change label while working ("Snapping…", "Searching… 42%");
 the shape-match score makes quality visible and a poor result is called out in plain words; the pin can be cleared;
@@ -154,3 +156,45 @@ and a screenshot at each state.
 | 10 | Help and documentation | The hint now gives in-context help on phones. F-12 (nothing explains the score or the pin) stays open |
 
 **Not checked:** a real phone and real touch, a real screen reader, keyboard tabbing to the dismiss button, and any real user.
+
+## A-007: the map credit (2026-12-09)
+
+**Why.** Audit A-002 found that on phones the map credit shrinks to a small "i" button after the first interaction (F-18),
+and it had been rated Major without checking what the data providers actually require. This audit checks that, and fixes
+what it should.
+
+**What the providers say** (read on 2026-12-09; this is a reading of their published text, not legal advice, and the
+providers were not asked):
+
+- **OpenStreetMap Foundation attribution guidelines (adopted 2021-06-25).** For an interactive map the credit should be in a
+  corner, and it may fade or collapse after a map interaction, a dismiss or five seconds, provided it was visible to start with
+  and the licence information can still be found, for example behind an "(i)" button. The text must name OpenStreetMap and link
+  to openstreetmap.org/copyright.
+- **OpenMapTiles licence.** Maps built on its schema need to visibly credit OpenMapTiles, in the corner of the map for a
+  browsable map. It says nothing about collapsing.
+- **OpenFreeMap terms of service (updated 24 November 2026).** They state no attribution format. Their own demo map shows
+  "OpenFreeMap (c) OpenMapTiles Data from OpenStreetMap".
+
+**Finding.** The old behaviour was allowed by OpenStreetMap's guidelines, so F-18 was over-rated and is re-rated Minor. The
+OpenMapTiles licence leaves a small doubt about collapsing, and removing it costs one setting (`compact: false`).
+
+**Change.** The credit is now always shown in full, including after zooming and panning.
+
+**How it was checked.** In the running app at 375, 320 and 1280 px wide, before and after zooming in and out: the text stays
+expanded, sits on one line, is inside the screen and the map, has no toggle button, and does not overlap the legend. The three
+links point to openfreemap.org, openmaptiles.org and openstreetmap.org/copyright.
+
+| # | Heuristic | Result |
+| --- | --- | --- |
+| 1 | Visibility of system status | **Improved.** The credit no longer needs a tap to be seen. F-23 logged: the text is small |
+| 2 | Match with the real world | No issue found; plain text |
+| 3 | User control and freedom | No issue found; there is no toggle left to manage |
+| 4 | Consistency and standards | No issue found; a credit in the bottom corner of the map is the convention |
+| 5 | Error prevention | Not affected |
+| 6 | Recognition rather than recall | No issue found; the links lead to the licences |
+| 7 | Flexibility and efficiency | Not affected |
+| 8 | Aesthetic and minimalist design | Costs a 20 px strip along the bottom of the map on phones, accepted because the credit is required |
+| 9 | Recognise, diagnose, recover from errors | Not affected |
+| 10 | Help and documentation | The links give the origin and licence of the data |
+
+**Not checked:** a real phone, the credit's contrast measured numerically (F-23), and any independent or legal review.

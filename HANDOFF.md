@@ -144,3 +144,8 @@ Follow PRD.md, "Next: build in Claude Code":
 - **New findings** F-18 to F-22 are in `docs/USABILITY.md`. The main one: on phones MapLibre collapses the map credit to an "i" button after the first interaction (F-18); whether that meets the data providers' attribution terms is unchecked.
 - **Audit trail**: all audits (usability, system, performance, release) are also kept in a private Claude doc, "Shape Run: audit trail"; updating it is part of every audit (rule in `CLAUDE.md`).
 
+## Map credit (audit A-007)
+
+- The map credit is now always shown in full (`attributionControl: { compact: false }` in `src/components/MapCanvas.tsx`) instead of collapsing to an "i" button after the first interaction on phones. OpenStreetMap's attribution guidelines allow collapsing after interaction; the OpenMapTiles licence asks for its credit to be "visibly" shown and says nothing about collapsing, so the safer choice was to never collapse it. Checked at 375, 320 and 1280 px.
+- F-18 is fixed (and was over-rated at Major: re-rated Minor). F-23 (the credit text is small, contrast unmeasured) is open. This is my reading of published terms, not legal advice.
+
