@@ -23,9 +23,9 @@ body{margin:0}
 :root[data-theme="dark"]{
   --paper:#11171b;--panel:#171e23;--ink:#e8eef0;--muted:#93a2a9;--street:#2b353b;--road:#46545b;--path:#2e3f33;
   --route:#ff4f86;--route-glow:rgba(255,79,134,.22);--line:#26302f;--chip:#212b30;--good:#4cc38a;--warn:#e0a84a;color-scheme:dark}
-html,body{height:100%}
+html,body,#root{height:100%}
 body{background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:14px;overflow:hidden}
-.app{display:grid;grid-template-columns:340px 1fr;height:100%}
+.app{display:grid;grid-template-columns:340px 1fr;grid-template-rows:minmax(0,1fr);height:100%}
 .rail{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;display:flex;flex-direction:column;gap:20px;
   padding-block:20px 24px;padding-left:max(20px, env(safe-area-inset-left, 0px));padding-right:20px;min-width:0}
 .brand{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -100,3 +100,5 @@ input[type=range]{flex:1;accent-color:var(--route);min-width:0}
 .lg-pin{width:10px!important;height:10px!important;border-radius:50%;background:#2f7df6;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);box-sizing:content-box}
 .btn-clear-pin{width:100%;margin-top:-12px;padding:8px 14px;font-size:13px}
 .pinline{font-size:12.5px;margin:8px 0 0;line-height:1.4}
+/* When the map is narrow the legend would sit on top of the required map attribution: stack it above instead */
+@media (max-width:980px){.legend{bottom:calc(44px + env(safe-area-inset-bottom, 0px))}}
