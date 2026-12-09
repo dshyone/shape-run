@@ -81,7 +81,8 @@ Every user-facing change is audited against Jakob Nielsen's
 [ten usability heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) before it counts as done,
 and the result is logged in [`docs/USABILITY.md`](docs/USABILITY.md): questions tailored to this app, a severity
 scale, a baseline audit of the whole app, and a log of each audit with its findings (some still open, and said so).
-In Claude Code the `usability-audit` skill runs the procedure. An audit is an expert inspection, not user testing,
+In Claude Code the `usability-audit` skill runs the procedure. A fuller audit trail, which also covers system,
+performance and release checks, is kept as a separate living document and updated whenever an audit is done. An audit is an expert inspection, not user testing,
 so nothing here claims real people find the app easy.
 
 ## Where to read more

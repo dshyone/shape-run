@@ -21,7 +21,8 @@ as untested.
 3. Go through the ten questions below. For each, write down a finding or "no issue", with the evidence.
 4. Give each finding a severity (scale below). Fix **blockers and majors** before calling the change done.
    Log minors and cosmetics as open findings.
-5. Add a row to the [audit log](#audit-log) and list new findings in the findings table.
+5. Add a row to the [audit log](#audit-log) and list new findings in the findings table. Then mirror the audit in the
+   project's audit trail document (a private Claude doc that also records system, performance and release audits).
 6. For a large change, ask someone who didn't write it (a colleague, or a fresh reviewer) to repeat the audit and compare. Record in the log whether an audit was independent.
 7. Say in the summary what was checked and what was not (especially anything needing real users).
 
@@ -61,6 +62,7 @@ Newest first. Finding IDs (F-nn) link to the findings table.
 
 | ID | Date | Change | Heuristics that raised findings | Outcome |
 | --- | --- | --- | --- | --- |
+| A-002 | 2026-12-09 | Phone fixes: a status bar fixed to the bottom of the screen so messages are seen wherever you are scrolled to; the map scrolls into view when a load starts; and a short "tap to set your start" hint on phones that stays until you use it. Also verified the Netlify badge was switched off | 1, 6 improved; 3, 9 raised new findings; 2, 4, 5, 7, 8, 10 checked | Fixes F-01 and F-05, confirms F-13 resolved. Five new findings (F-18 to F-22). Self-audit, not independent. Checked at 375 x 812 and 1280 x 800 with pointer events (not a real touchscreen). Not checked: a real phone, a real screen reader, keyboard tabbing to the dismiss button |
 | A-001 | 2026-12-09 | Loading state for "Use my location": a progress card over the map (three steps, what is happening now, elapsed time, a bar), the map flying to your location, Cancel and Esc, and error cards with Try again | 1, 3, 9 improved; 2, 4, 6, 7, 8, 10 checked; new findings F-14 to F-16 | Fixes F-02 and F-03, and F-04 for loading errors. Self-audit, not independent. Checked at 375 x 812, 768 x 1024, 1024 x 768 and 1280 x 800, with Esc and a pointer click, and a denied location. Not checked: a real screen reader, reduced motion in a browser, or any real user. See below |
 | A-000 | 2026-12-09 | Baseline audit of the whole app as it stood (v1.4: map, snap, auto-fit, location, start pin, GPX) | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 | 13 findings (F-01 to F-13); see below |
 
@@ -70,11 +72,11 @@ Status is **Open**, **Fixed** (with the audit that fixed it), or **Untested** (n
 
 | ID | Heuristic | Severity | Finding and evidence | Status |
 | --- | --- | --- | --- | --- |
-| F-01 | 1 Visibility | Major | Status and result messages appear in the control rail. On a phone the rail sits below the map, so after a tap the message is off-screen. Seen in the 375 px layout: the rail starts below a 471 px map | Open |
+| F-01 | 1 Visibility | Major | Status and result messages appear in the control rail. On a phone the rail sits below the map, so after a tap the message is off-screen. Seen in the 375 px layout: the rail starts below a 471 px map | Fixed (A-002): a status bar fixed to the bottom of a phone screen shows each message wherever you are scrolled to |
 | F-02 | 1 Visibility | Major | A slow load (30 to 60 s in a new area) showed only a small text line in the rail while the map still showed the old area, so nothing on the map said anything was happening | Fixed (A-001) |
 | F-03 | 3 Control | Major | No way to cancel a long wait (finding the location, downloading streets, the auto-fit search) | Fixed (A-001) |
 | F-04 | 9 Errors | Major | Errors were a line of text with no way to retry from the message | Partly fixed (A-001): loading and location errors now have a card with Try again. Other errors (clipboard blocked, no room to search) are still status text, see F-01 |
-| F-05 | 6 Recognition | Major on phones | The "tap to set your start" hint is hidden on phones (the CSS hides it below 760 px), so the start pin can't be discovered there | Open |
+| F-05 | 6 Recognition | Major on phones | The "tap to set your start" hint is hidden on phones (the CSS hides it below 760 px), so the start pin can't be discovered there | Fixed (A-002): a short hint shows on phones and stays until you tap to set a start or drag the shape |
 | F-06 | 2 Real world | Minor | Jargon and unexplained numbers: "Snap to streets", "Auto-fit nearby", "Shape match %", and "At 5:30/km" (a fixed pace the user can't change or see explained) | Open |
 | F-07 | 4 Consistency | Minor | Two different "start" markers (the pink route start and the blue start pin) can sit apart when the route is not on the pin, and "Start" vs "Start pin" is easy to confuse | Open |
 | F-08 | 5 Prevention | Minor | A single tap on the map moves the whole shape when the pin is more than 150 m from the route. A slip causes a big jump, with no confirmation and no undo | Open, untested with people |
@@ -82,12 +84,17 @@ Status is **Open**, **Fixed** (with the audit that fixed it), or **Untested** (n
 | F-10 | 7 Flexibility | Minor | The pin can only be set by tapping or clicking the map, which is not keyboard-accessible; address search (planned) would add a second way | Open |
 | F-11 | 8 Minimalism | Minor | A long explanatory note sits at the bottom of the rail and the rail holds many controls at once | Open |
 | F-12 | 10 Help | Minor | No in-context help for first-time use: what the pin does, what the score means | Open |
-| F-13 | 1 Visibility | Blocker until resolved | A third-party "Powered by Netlify" badge covers part of the required map credit on the live site | Open: needs the Netlify setting changed or the credit moved |
+| F-13 | 1 Visibility | Blocker until resolved | A third-party "Powered by Netlify" badge covers part of the required map credit on the live site | Fixed (A-002): the badge was switched off in Netlify's settings; verified on the live site (no badge, credit fully visible) |
 
 | F-14 | 1 Visibility | Cosmetic | While loading, the same progress is written twice: on the card, and as a small status line in the control rail | Open |
 | F-15 | 1, 3 Visibility, control | Untested | The card's behaviour with a real screen reader, and with the reduced-motion setting turned on, has not been checked in a browser; only the markup and CSS were written for them (a hidden live region that updates when the step changes, no animation under reduced motion) | Untested |
 | F-16 | 3 Control | Minor | Cancelling while "Find your location" is waiting cannot stop the browser's own permission prompt: a late prompt may still appear, though its answer is ignored | Open |
 | F-17 | 1 Visibility | Untested | Whether "New areas take about a minute the first time" reassures people or puts them off, and whether the bar and timer are enough to keep them waiting, has not been tested with real people. The "about a minute" figure is from 33 to 55 second measurements, and slow servers can take longer | Untested |
+| F-18 | 1 Visibility | Major, to confirm | On phones the map credit collapses to a small "i" button after the first map interaction (MapLibre's compact mode), so the credit text is not visible unless tapped. Whether that meets the data providers' attribution terms has not been checked. Setting the control to stay expanded is a small change | Open |
+| F-19 | 3 Control | Minor | Status messages in the new bar fade after 5 to 10 seconds. A slow reader, or someone using zoom, can miss one. The same text stays in the control panel, and the bar can be dismissed, but not paused | Open |
+| F-20 | 8 Minimalism | Cosmetic | On laptops the hint pill stays at the top of the map until you drag the shape or tap to set a start (before, it vanished on the first touch), which is a little clutter for someone who never needs it | Open |
+| F-21 | 7, 1 Flexibility, visibility | Untested | The new bar and hint have not been tried on a real touchscreen (tap versus pan and pinch), with a real screen reader, or by tabbing to the dismiss button | Untested |
+| F-22 | 9 Errors | Minor | Messages that need action ("No room to search here", clipboard blocked) now appear in a bar that fades, instead of staying put. They remain in the control panel, but on a phone that is below the map | Open |
 
 **What the baseline found working well:** buttons change label while working ("Snapping…", "Searching… 42%");
 the shape-match score makes quality visible and a poor result is called out in plain words; the pin can be cleared;
@@ -120,3 +127,30 @@ pointer click on Cancel, and at four window sizes.
 
 **Not checked:** a real screen reader, reduced motion in a browser, a real slow network and server (the wait was simulated), a
 real phone, and any real user.
+
+## A-002: phone fixes and the Netlify badge (2026-12-09)
+
+**Change and task.** A runner on a phone taps something and needs to see what happened. The map sits above the controls, so
+a message written in the controls was often off-screen (F-01), and the hint that tells people they can tap to set a start
+was hidden on phones (F-05). Now: each status message also appears in a bar fixed to the bottom of the screen (phones only;
+elsewhere it is hidden but still read out by screen readers); starting a load scrolls the map into view; and phones get a
+short hint that stays until you tap to set a start or drag the shape. The Netlify badge was switched off in Netlify's
+settings and checked on the live site.
+
+**Self-audit, not independent.** Checked at 375 x 812 and 1280 x 800 with pointer events, a real timer, a simulated slow load,
+and a screenshot at each state.
+
+| # | Heuristic | Result |
+| --- | --- | --- |
+| 1 | Visibility of system status | **Improved.** With the map scrolled out of sight, pressing Snap showed "Snapped in 23 ms..." at the bottom of the screen; a map tap showed "Route now starts 124 m from your pin." with the map on screen. The bar stays closed while the loading card is up (it says the same thing better) and shows the final result when the card closes. Starting a load from a scrolled-down position brought the map to the top. F-18 (the collapsed map credit) was found on the way |
+| 2 | Match with the real world | No issue found. "Tap the map to set your start" is how people already talk about maps |
+| 3 | User control and freedom | The bar has a dismiss button, and the message is kept in the control panel. It cannot be paused, so F-19 is logged |
+| 4 | Consistency and standards | No issue found. The bar uses the same panel colour, border and button style as the rest of the app. Load errors use a card and other messages a bar: two patterns, which F-22 queries |
+| 5 | Error prevention | No change. A single tap can still move the shape (F-08) |
+| 6 | Recognition rather than recall | **Improved.** The pin hint is now visible on phones from the first screen, stayed after a pan, and disappeared after a real tap, so it teaches the thing it names and no more |
+| 7 | Flexibility and efficiency | No issue found in what was checked. Tabbing to the dismiss button and real touch gestures were not tried (F-21) |
+| 8 | Aesthetic and minimalist design | The bar is transient and phone-only; the hint takes two lines at the top-left of the map and leaves the zoom buttons clear. On laptops the hint now lingers, which is F-20 |
+| 9 | Recognise, diagnose, recover from errors | Messages that need action now fade, which is a step back for them. They stay in the panel, but F-22 is logged |
+| 10 | Help and documentation | The hint now gives in-context help on phones. F-12 (nothing explains the score or the pin) stays open |
+
+**Not checked:** a real phone and real touch, a real screen reader, keyboard tabbing to the dismiss button, and any real user.

@@ -24,8 +24,12 @@ them, and paraphrase in your own words rather than copying their text.
    targets, map credit visible).
 4. **Rate each finding** with the severity scale. Fix blockers and majors before saying the change is done.
    Log minors and cosmetics as open findings with the next ID (F-nn).
-5. **Record it.** Add a row to the audit log (next ID A-nnn) and add or update rows in the findings table in
-   `docs/USABILITY.md`. If a finding from an earlier audit is now fixed, mark it Fixed with this audit's ID.
+5. **Record it in two places.** (a) Add a row to the audit log (next ID A-nnn) and add or update rows in the findings
+   table in `docs/USABILITY.md`; if a finding from an earlier audit is now fixed, mark it Fixed with this audit's ID.
+   (b) Update the project's audit trail document, the private Claude doc "Shape Run: audit trail" (its link is in the
+   user's project memory; ask the user if you do not have it): add the same row to its Audit log, update its Findings
+   table, and add a detail entry (change and task, how it was checked, the ten-row result, what was not checked). Never
+   put that private link in this repo.
 6. **For a large or risky change, offer fresh eyes.** An author auditing their own work is biased. Tell the user the
    audit was a self-audit and offer an independent one (a separate reviewer who sees only the change, screenshots or
    URLs and `docs/USABILITY.md`, not your conclusions). Do not start another agent unless the user agrees. Record in
@@ -40,6 +44,13 @@ them, and paraphrase in your own words rather than copying their text.
 - Do not mark a heuristic "no issue" without having looked at the running app for it.
 - Do not hide a finding because fixing it is inconvenient: log it, with its severity.
 - If a change makes an existing finding worse, say so.
+
+## Other audits go in the same trail
+
+The audit trail also records non-usability audits (system and deployment checks, performance measurements against a
+target, release and privacy checks). This skill covers usability, but any audit you do on this project must be added
+to the audit trail document in the same way: a log row, findings, and a detail entry that says what was and was not
+checked.
 
 ## Keep the case study and README in step
 

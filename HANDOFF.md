@@ -136,3 +136,11 @@ Follow PRD.md, "Next: build in Claude Code":
 - **Verified in the browser** with a simulated slow shared cache (mock `/api/area` returning "building" for a while), a mocked location, Esc and click on Cancel, a denied location then Try again, and at 375 x 812, 768 x 1024, 1024 x 768 and 1280 x 800. Fixed during the audit: the map staying over the new city after a cancel, a timer wrapping onto two lines, the card hiding the pulsing dot, and (on phones) the card covering a zoom button.
 - **Not verified**: a real screen reader, the reduced-motion setting in a browser, a real slow network, and any real user (findings F-15 to F-17).
 
+## Phone fixes (audit A-002) and the audit trail
+
+- **Status bar** (`src/components/Snackbar.tsx`, timing in `src/lib/messages.ts`): every status message also shows in a bar fixed to the bottom of a phone screen (<= 760 px), so it is seen wherever you are scrolled to. It fades after 5 to 10 s (longer for longer messages), can be dismissed, stays closed while the loading card is up, and the same text stays in the side panel. On wider screens it is visually hidden but still a polite live region, so screen readers announce each message (the panel's status line never was). Starting a load on a phone scrolls the map into view first.
+- **Hint**: a short "Tap the map to set your start" hint now shows on phones (the wide version still shows on laptops). It no longer disappears on the first touch: it goes only when you tap to set a start or drag the shape.
+- **Netlify badge**: switched off in Netlify's site settings; verified gone on the live site (F-13 fixed).
+- **New findings** F-18 to F-22 are in `docs/USABILITY.md`. The main one: on phones MapLibre collapses the map credit to an "i" button after the first interaction (F-18); whether that meets the data providers' attribution terms is unchecked.
+- **Audit trail**: all audits (usability, system, performance, release) are also kept in a private Claude doc, "Shape Run: audit trail"; updating it is part of every audit (rule in `CLAUDE.md`).
+
