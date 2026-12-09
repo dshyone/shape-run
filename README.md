@@ -1,5 +1,7 @@
 # Shape Run
 
+**Live demo: https://shape-run.netlify.app**
+
 Pick a shape (a pizza slice, a cat, a teapot), place it on a map, and get a running route on real streets that
 draws that shape on your GPS track. Export it as GPX for Strava, Garmin or Komoot.
 
@@ -15,7 +17,7 @@ This is a working prototype, not a launched product. Being straight about it:
 | --- | --- |
 | Built and tested | 12 shapes, snap-to-streets router, shape-match score, auto-fit search, GPX export, real map, "Use my location", start pin, an on-device street-data cache, a shared cache on Netlify Functions |
 | Tests | 77 automated tests, including checks that the code matches the original prototype's results exactly |
-| Not deployed yet | There is no live site, so the Netlify cache has never run against real storage |
+| Deployed | Live on Netlify. The shared cache has been verified end to end on one real area (Bristol); the 14-city prewarm has not been run |
 | Not tested yet | Use on a real phone, GPX import into Strava / Garmin / Komoot, and any testing with other runners |
 
 ## Try it
