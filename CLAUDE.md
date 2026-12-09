@@ -7,3 +7,5 @@ A web app that turns a chosen shape (food, animals, objects) into a runnable rou
 - `prototype/index.html` is the working reference implementation. When porting, keep its behaviour and numbers (routing costs, resample step, auto-fit search) the same unless asked to change them.
 - Stack: Vite + React + TypeScript, MapLibre GL, deployed on Netlify.
 - Stop after each numbered step so the result can be checked in the browser.
+- **Usability audit is part of "done".** Before finishing any user-facing change (a screen, control, message, loading or error state, layout, copy or behaviour), run the `usability-audit` skill (`.claude/skills/usability-audit/SKILL.md`): audit the change against Nielsen's ten usability heuristics using `docs/USABILITY.md`, fix blockers and majors, log the audit and its findings there, and report the result in your summary. An audit is expert inspection, not user testing, so never claim users will find something easy.
+
