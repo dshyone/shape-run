@@ -21,6 +21,14 @@ const MIN_NODES = 200;
 
 export type AreaSource = 'bundled' | 'cache' | 'server' | 'download';
 
+/**
+ * Where in getting an area's streets we are, so the app can tell the user what is happening:
+ * `device` checking this device's saved areas, `server` asking the shared cache, `server-building` the cache is
+ * building a new area, `download` downloading straight from the public map server, `build` turning the download
+ * into a street graph.
+ */
+export type AreaPhase = 'device' | 'server' | 'server-building' | 'download' | 'build';
+
 export interface Area {
   graph: Graph;
   source: AreaSource;
@@ -41,7 +49,9 @@ export interface AreaOptions {
   onStatus?: (message: string) => void;
   radiusKm?: number;
   /** our shared cache (Netlify function); returns null when it can't help */
-  serverImpl?: (lat: number, lon: number, o: { signal?: AbortSignal }) => Promise<RawGraph | null>;
+  serverImpl?: (lat: number, lon: number, o: { signal?: AbortSignal; onBuilding?: () => void }) => Promise<RawGraph | null>;
+  /** called as the work moves from one phase to the next */
+  onPhase?: (phase: AreaPhase) => void;
   fetchOsmImpl?: (bbox: BBox, o: { signal?: AbortSignal }) => Promise<OsmResponse>;
 }
 
@@ -52,7 +62,13 @@ export interface AreaOptions {
 export async function graphForLocation(lat: number, lon: number, o: AreaOptions): Promise<Area> {
   if (o.home && coversPoint(MANCHESTER_BBOX, lat, lon, EDGE_MARGIN_M)) return { graph: o.home, source: 'bundled', bbox: MANCHESTER_BBOX };
 
+  const aborted = () => {
+    if (o.signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
+  };
+  aborted();
+  o.onPhase?.('device');
   const cached = await getCachedGraph(lat, lon, EDGE_MARGIN_M);
+  aborted();
   if (cached) return { graph: decodeGraph(cached.raw), source: 'cache', bbox: cached.bbox };
 
   // Everyone in the same ~1 km grid cell shares one graph, so a download here also helps the next person
@@ -69,13 +85,16 @@ export async function graphForLocation(lat: number, lon: number, o: AreaOptions)
   let raw: RawGraph;
   let source: AreaSource;
   try {
-    const shared = await (o.serverImpl ?? fetchCachedArea)(lat, lon, { signal: o.signal });
+    o.onPhase?.('server');
+    const shared = await (o.serverImpl ?? fetchCachedArea)(lat, lon, { signal: o.signal, onBuilding: () => o.onPhase?.('server-building') });
     if (shared) {
       raw = shared;
       source = 'server';
     } else {
+      o.onPhase?.('download');
       const osm = await (o.fetchOsmImpl ?? fetchOsm)(bbox, { signal: o.signal });
       clearInterval(ticker);
+      o.onPhase?.('build');
       o.onStatus?.('Building the street map…');
       await new Promise((r) => setTimeout(r, 0)); // let the status paint before the heavy work
       raw = buildGraph(osm, bbox[0], bbox[1]);
@@ -84,6 +103,7 @@ export async function graphForLocation(lat: number, lon: number, o: AreaOptions)
   } finally {
     clearInterval(ticker);
   }
+  aborted();
   if (raw.n.length / 2 < MIN_NODES) throw new NoStreetsError();
   void putCachedGraph(bbox, raw);
   return { graph: decodeGraph(raw), source, bbox };

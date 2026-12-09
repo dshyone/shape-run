@@ -1,3 +1,4 @@
+import { abortable } from './abort';
 import { areaCell } from './areaKey';
 import { parseRawGraph, type RawGraph } from './graph';
 
@@ -9,6 +10,8 @@ export interface ServerAreaOptions {
   /** give up waiting for a build after this long */
   maxWaitMs?: number;
   sleep?: (ms: number) => Promise<void>;
+  /** called when the server says the area is being built (so the app can tell the user it will take a while) */
+  onBuilding?: () => void;
 }
 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -21,7 +24,7 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * so the caller can fall back to downloading from Overpass itself.
  */
 export async function fetchCachedArea(lat: number, lon: number, o: ServerAreaOptions = {}): Promise<RawGraph | null> {
-  const { signal, fetchImpl = fetch, endpoint = '/api/area', pollMs, maxWaitMs = 150000, sleep = wait } = o;
+  const { signal, fetchImpl = fetch, endpoint = '/api/area', pollMs, maxWaitMs = 150000, sleep = wait, onBuilding } = o;
   const cell = areaCell(lat, lon);
   const url = `${endpoint}?lat=${cell.lat}&lon=${cell.lon}`;
   const started = Date.now();
@@ -43,11 +46,12 @@ export async function fetchCachedArea(lat: number, lon: number, o: ServerAreaOpt
       }
     }
     if (res.status !== 202 || Date.now() - started > maxWaitMs) return null;
+    onBuilding?.();
     let retry = pollMs;
     if (retry === undefined) {
       const j = (await res.json().catch(() => null)) as { retryAfterMs?: number } | null;
       retry = Math.min(Math.max(j?.retryAfterMs ?? 3000, 1000), 10000);
     }
-    await sleep(retry);
+    await abortable(sleep(retry), signal); // Cancel takes effect at once, not after the next poll
   }
 }

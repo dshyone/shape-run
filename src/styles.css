@@ -102,3 +102,49 @@ input[type=range]{flex:1;accent-color:var(--route);min-width:0}
 .pinline{font-size:12.5px;margin:8px 0 0;line-height:1.4}
 /* When the map is narrow the legend would sit on top of the required map attribution: stack it above instead */
 @media (max-width:980px){.legend{bottom:calc(44px + env(safe-area-inset-bottom, 0px))}}
+
+/* ---- loading card: progress for a new area, drawn over the map ---- */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.load-card{position:absolute;z-index:3;left:50%;bottom:calc(60px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);width:min(380px,calc(100% - 32px));box-sizing:border-box;
+  background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+.load-title{font:700 17px var(--font-display);letter-spacing:-.01em;margin:0 0 12px}
+.load-steps{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:10px}
+.load-step{display:flex;gap:10px;align-items:flex-start}
+.load-mark{flex:none;width:18px;height:18px;border-radius:50%;box-sizing:border-box;border:2px solid var(--line);display:grid;place-items:center;font:700 11px var(--font-body);color:#fff;margin-top:1px}
+.load-step.is-done .load-mark{background:var(--good);border-color:var(--good)}
+.load-step.is-active .load-mark{border-color:var(--route);box-shadow:0 0 0 3px var(--route-glow)}
+.load-step.is-pending{color:var(--muted)}
+.load-step-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.load-step-label{font:600 14px var(--font-body)}
+.load-detail{font:400 12.5px/1.4 var(--font-body);color:var(--muted)}
+.load-elapsed{font-family:var(--font-data);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.load-bar{height:6px;border-radius:999px;background:var(--chip);overflow:hidden;margin-bottom:12px}
+.load-bar>span{display:block;height:100%;background:var(--route);border-radius:999px;transition:width .3s}
+.load-bar.is-indeterminate>span{width:38%;animation:load-slide 1.4s ease-in-out infinite}
+@keyframes load-slide{0%{transform:translateX(-100%)}100%{transform:translateX(280%)}}
+.load-hint{font-size:12.5px;line-height:1.45;color:var(--muted);margin:0 0 12px}
+.load-actions{display:flex;gap:8px;justify-content:flex-end}
+.load-actions .btn{padding:9px 16px;font-size:13.5px}
+.load-error .load-title{color:var(--warn)}
+.load-error .load-detail{font-size:14px;color:var(--ink);margin:0 0 14px;display:block;line-height:1.45}
+/* pulsing dot on the map while we load streets for where you are */
+.focus-pin{pointer-events:none}
+.focus-pin i{display:block;width:16px;height:16px;border-radius:50%;background:#2f7df6;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);animation:focus-pulse 1.6s ease-out infinite}
+@keyframes focus-pulse{0%{box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 0 0 rgba(47,125,246,.55)}100%{box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 0 22px rgba(47,125,246,0)}}
+@media (prefers-reduced-motion:reduce){
+  .load-bar.is-indeterminate>span{animation:none;width:100%;opacity:.5}
+  .focus-pin i{animation:none;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 0 8px rgba(47,125,246,.25)}
+}
+/* the legend lifts above the map credit on narrow maps, so lift the card above the legend too */
+@media (max-width:980px){.load-card{bottom:calc(92px + env(safe-area-inset-bottom, 0px))}}
+/* phones: the map is short, so make the card compact enough to leave the map's target spot and the zoom buttons visible */
+@media (max-width:760px){
+  .load-card{padding:10px 14px;bottom:calc(82px + env(safe-area-inset-bottom, 0px))}
+  .load-title{font-size:15px;margin-bottom:6px}
+  .load-steps{gap:6px;margin-bottom:8px}
+  .load-step-label{font-size:13.5px}
+  .load-detail{font-size:12px;line-height:1.35}
+  .load-bar{margin-bottom:6px}
+  .load-hint{font-size:12px;margin-bottom:6px;line-height:1.35}
+  .load-actions .btn{padding:7px 14px}
+}

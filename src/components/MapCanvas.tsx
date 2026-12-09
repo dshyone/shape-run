@@ -2,7 +2,7 @@ import { Map as MLMap, Marker, setWorkerUrl, type GeoJSONSource } from 'maplibre
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import type { FeatureCollection } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { boundsOf, type Pt } from '../lib/geom';
 import { toLatLon, toLocal, type Graph } from '../lib/graph';
 import { loadMapStyles } from '../lib/mapStyle';
@@ -15,6 +15,12 @@ interface Props {
   /** shape centre (move handle) in local metres */
   center: Pt;
   route: Pt[] | null;
+  /** where we are loading streets for (degrees): the map flies there and shows a pulsing dot while the card is up */
+  focus: { lat: number; lon: number } | null;
+  /** hide the previous area's shape and route: they mean nothing until the new area is ready */
+  loading: boolean;
+  /** the loading / error card, drawn over the map */
+  children?: ReactNode;
   /** where the user is (from "Use my location"), in local metres */
   pin: Pt | null;
   busy: boolean;
@@ -53,6 +59,7 @@ export function MapCanvas(props: Props) {
   const mapRef = useRef<MLMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
   const pinRef = useRef<Marker | null>(null);
+  const focusRef = useRef<Marker | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
   const [hintHidden, setHintHidden] = useState(false);
@@ -63,7 +70,10 @@ export function MapCanvas(props: Props) {
   const pushData = useCallback(() => {
     const map = mapRef.current;
     if (!map || !map.getSource('route')) return;
-    const { graph: G, shapePts, center, route } = propsRef.current;
+    const { graph: G, shapePts, center, route, loading } = propsRef.current;
+    for (const id of ['coverage', 'route-glow', 'route', 'outline', 'handle']) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', loading ? 'none' : 'visible');
+    }
     const ll = (p: Pt): [number, number] => {
       const [lat, lon] = toLatLon(G!, p[0], p[1]);
       return [lon, lat];
@@ -82,12 +92,12 @@ export function MapCanvas(props: Props) {
     map.setPaintProperty('outline', 'line-opacity', route ? 0.75 : 1);
     const you = pinRef.current;
     if (you) {
-      if (propsRef.current.pin) you.setLngLat(ll(propsRef.current.pin)).addTo(map);
+      if (propsRef.current.pin && !loading) you.setLngLat(ll(propsRef.current.pin)).addTo(map);
       else you.remove();
     }
     const marker = markerRef.current;
     if (marker) {
-      if (route) marker.setLngLat(ll(route[0])).addTo(map);
+      if (route && !loading) marker.setLngLat(ll(route[0])).addTo(map);
       else marker.remove();
     }
   }, []);
@@ -134,6 +144,11 @@ export function MapCanvas(props: Props) {
         you.setAttribute('aria-label', 'Start pin');
         you.innerHTML = '<i></i>';
         pinRef.current = new Marker({ element: you });
+        const here = document.createElement('div');
+        here.className = 'focus-pin';
+        here.setAttribute('aria-hidden', 'true');
+        here.innerHTML = '<i></i>';
+        focusRef.current = new Marker({ element: here });
 
         m.on('style.load', () => {
           installOverlays(m);
@@ -208,6 +223,8 @@ export function MapCanvas(props: Props) {
       markerRef.current = null;
       pinRef.current?.remove();
       pinRef.current = null;
+      focusRef.current?.remove();
+      focusRef.current = null;
       map?.remove();
       mapRef.current = null;
     };
@@ -224,7 +241,22 @@ export function MapCanvas(props: Props) {
 
   useEffect(() => {
     pushData();
-  }, [props.graph, props.shapePts, props.center, props.route, props.pin, pushData]);
+  }, [props.graph, props.shapePts, props.center, props.route, props.pin, props.loading, pushData]);
+
+  // while a new area loads, fly to where it is and mark the spot so the map itself shows where we are working
+  useEffect(() => {
+    const map = mapRef.current;
+    const marker = focusRef.current;
+    if (!map || !marker) return;
+    if (props.focus) {
+      marker.setLngLat([props.focus.lon, props.focus.lat]).addTo(map);
+      // the card covers the lower part of the map, so show the spot above it, not under it
+      const lift = Math.round(map.getContainer().clientHeight * 0.35);
+      map.flyTo({ center: [props.focus.lon, props.focus.lat], zoom: Math.max(map.getZoom(), 12.5), offset: [0, -lift], duration: 1000, essential: false });
+    } else {
+      marker.remove();
+    }
+  }, [props.focus]);
 
   // re-centre on request (first load, or the centre button)
   useEffect(() => {
@@ -241,6 +273,7 @@ export function MapCanvas(props: Props) {
         <button className="mapbtn" aria-label="Zoom out" onClick={() => mapRef.current?.zoomOut()}>−</button>
         <button className="mapbtn" aria-label="Centre on shape" style={{ fontSize: 14 }} onClick={() => fitView(true)}>◎</button>
       </div>
+      {props.children}
       <div className="legend">
         <span><i className="lg-target" />Target shape</span>
         <span><i className="lg-route" />Snapped route</span>

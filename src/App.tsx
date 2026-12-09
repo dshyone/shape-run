@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FitThumb } from './components/FitThumb';
 import { MapCanvas } from './components/MapCanvas';
+import { LoadingCard } from './components/LoadingCard';
 import { RangeField } from './components/RangeField';
 import { autoFit } from './lib/autofit';
 import { fitDistance, fitSizeToTarget, type Fit } from './lib/fit';
 import { buildGpx, downloadGpx, gpxFilename } from './lib/gpx';
-import { graphForLocation, NoStreetsError } from './lib/area';
+import { abortable, isAbort } from './lib/abort';
+import { graphForLocation } from './lib/area';
+import { describeLoadError, hidesOldRoute, type LoadState } from './lib/loadProgress';
 import { loadGraph, toLocal, type Graph } from './lib/graph';
 import { normRot, type Pt } from './lib/geom';
 import { centreForAnchor, PIN_MAX_M, startAtPin, type Anchor } from './lib/pin';
@@ -15,14 +18,6 @@ const GRAPH_URL = `${import.meta.env.BASE_URL}data/manchester-graph.json.gz`;
 // start near Piccadilly Gardens / Northern Quarter
 const START_LATLON: [number, number] = [53.479, -2.237];
 const SPLIT_PACE_MIN_PER_KM = 5.5;
-
-/** One-line, user-facing reason a position request failed. */
-const locationError = (e: unknown): string => {
-  const code = (e as { code?: number } | null)?.code;
-  if (code === 1) return 'Location is blocked for this site. Allow it in your browser settings to start from where you are.';
-  if (code === 3) return 'Finding your location timed out. Try again.';
-  return "Couldn't work out where you are. Try again outdoors or with Wi-Fi on.";
-};
 
 const formatTime = (metres: number): string => {
   const mins = Math.round((metres / 1000) * SPLIT_PACE_MIN_PER_KM);
@@ -46,7 +41,12 @@ export default function App() {
   const [pin, setPin] = useState<[number, number] | null>(null);
   const [areaName, setAreaName] = useState('Manchester');
   const [locating, setLocating] = useState(false);
+  const [load, setLoad] = useState<LoadState | null>(null);
+  const [focus, setFocus] = useState<{ lat: number; lon: number } | null>(null);
   const busyRef = useRef(false);
+  /** lets Cancel stop a location request, a download or an auto-fit search */
+  const abortRef = useRef<AbortController | null>(null);
+  const locateBtnRef = useRef<HTMLButtonElement>(null);
   /** the bundled Manchester graph, kept so "Use my location" can reuse it without a download */
   const homeRef = useRef<Graph | null>(null);
 
@@ -105,13 +105,37 @@ export default function App() {
    * Search nearby placements and show the best. `automatic` is true when it was not the user's click
    * (after "Use my location"), so the status explains what just happened.
    */
-  const doAutoFit = async (g: Graph, sh: Shape, tgt: number, base: Placement, matchNow: number | null, automatic = false, pinPt: Pt | null = null) => {
+  const doAutoFit = async (
+    g: Graph,
+    sh: Shape,
+    tgt: number,
+    base: Placement,
+    matchNow: number | null,
+    automatic = false,
+    pinPt: Pt | null = null,
+    opts: { signal?: AbortSignal; onProgress?: (label: string, fraction?: number) => void } = {},
+  ) => {
     if (busyRef.current) return;
     setBusyBoth(true);
     setSnapLabel('Snap to streets');
     if (automatic) setStatus('Looking for the best spot near you…');
-    const result = await autoFit({ G: g, shape: sh, targetKm: tgt, base, upright, currentMatch: matchNow, pin: pinPt, onProgress: setAutoLabel });
-    if (result.kind === 'empty') {
+    const result = await autoFit({
+      G: g,
+      shape: sh,
+      targetKm: tgt,
+      base,
+      upright,
+      currentMatch: matchNow,
+      pin: pinPt,
+      signal: opts.signal,
+      onProgress: (label, fraction) => {
+        setAutoLabel(label);
+        opts.onProgress?.(label, fraction);
+      },
+    });
+    if (result.kind === 'cancelled') {
+      setStatus('Stopped the search. Showing the first placement.');
+    } else if (result.kind === 'empty') {
       setStatus(
         result.reason === 'pin'
           ? `No placement keeps the route within ${PIN_MAX_M} m of your pin here. Move the pin, or away from the edge of the dashed coverage box.`
@@ -167,31 +191,71 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Centre on the user, load streets for the area, drop a pin and place the shape around it. */
+  /** Close the loading card and put focus back where the person started from. */
+  const finishLoad = () => {
+    setLoad(null);
+    setFocus(null);
+    abortRef.current = null;
+    setFitKey((k) => k + 1); // the map flew to the new place: bring it back to the shape (after a cancel or error, to where you were)
+    setTimeout(() => locateBtnRef.current?.focus(), 0);
+  };
+  /** Cancel stops whatever is running; locate() notices the abort and tidies up. */
+  const cancelLoad = () => abortRef.current?.abort();
+
+  /**
+   * Centre on the user, load streets for the area, drop a pin and place the shape around it, showing progress on
+   * the map the whole way (where we are working, which step, how long) with a Cancel that leaves things as they were.
+   */
   const locate = async () => {
     if (busyRef.current) return;
     if (!('geolocation' in navigator) || !window.isSecureContext) {
-      setStatus("This browser can't share your location here. Showing the current map instead.");
+      const message = "This browser can't share your location here. You can still use the current map.";
+      setStatus(message);
+      setLoad({ kind: 'error', title: "Can't use your location here", message, canRetry: false });
       return;
     }
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
     setBusyBoth(true);
     setLocating(true);
     setStatus('Finding your location…');
+    setLoad({ kind: 'working', stage: 'locate', phase: null, startedAt: Date.now(), fit: null, fitLabel: null });
     let next: { area: Awaited<ReturnType<typeof graphForLocation>>; lat: number; lon: number } | null = null;
     try {
-      const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
-        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }),
+      const pos = await abortable(
+        new Promise<GeolocationPosition>((resolve, reject) =>
+          navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }),
+        ),
+        ctrl.signal,
       );
       const { latitude: lat, longitude: lon } = pos.coords;
-      next = { area: await graphForLocation(lat, lon, { home: homeRef.current, onStatus: setStatus }), lat, lon };
+      setFocus({ lat, lon }); // the map flies to where you are while the streets load
+      setLoad({ kind: 'working', stage: 'streets', phase: null, startedAt: Date.now(), fit: null, fitLabel: null });
+      next = {
+        area: await graphForLocation(lat, lon, {
+          home: homeRef.current,
+          signal: ctrl.signal,
+          onStatus: setStatus,
+          onPhase: (phase) => setLoad((l) => (l && l.kind === 'working' ? { ...l, phase } : l)),
+        }),
+        lat,
+        lon,
+      };
     } catch (e) {
-      if (e instanceof NoStreetsError) setStatus('OpenStreetMap has no streets near you to run on.');
-      else if (e && typeof e === 'object' && 'code' in e) setStatus(locationError(e));
-      else setStatus("Couldn't download streets for your area (the server may be busy). Try again in a minute.");
+      setLocating(false);
+      setBusyBoth(false);
+      if (ctrl.signal.aborted || isAbort(e)) {
+        setStatus('Cancelled. You are still on the previous map.');
+        finishLoad();
+        return;
+      }
+      const err = describeLoadError(e);
+      setStatus(`${err.title}. ${err.message}`);
+      setLoad({ kind: 'error', ...err });
+      return;
     }
     setLocating(false);
     setBusyBoth(false);
-    if (!next) return;
     const { area, lat, lon } = next;
     const here = toLocal(area.graph, lat, lon);
     // the start pin goes where you are, and the shape is placed with its start on it
@@ -202,12 +266,17 @@ export default function App() {
     setAreaName(area.source === 'bundled' ? 'Manchester' : 'Near you');
     clearRoute();
     setFitKey((k) => k + 1);
+    setLoad({ kind: 'working', stage: 'fit', phase: null, startedAt: Date.now(), fit: null, fitLabel: 'Placing your shape…' });
     const first = await runSnap(p, shape, target, area.graph, anchor);
     // A new area is streets we have never tried: the first snap is a guess, so search nearby placements for
     // the best one straight away. The built-in Manchester demo is already tuned, so it is left alone.
     if (first && area.source !== 'bundled') {
-      await doAutoFit(area.graph, shape, target, { cx: first.cx, cy: first.cy, rot: first.rot, size: first.size }, first.match, true, here);
+      await doAutoFit(area.graph, shape, target, { cx: first.cx, cy: first.cy, rot: first.rot, size: first.size }, first.match, true, here, {
+        signal: ctrl.signal,
+        onProgress: (label, fraction) => setLoad((l) => (l && l.kind === 'working' ? { ...l, fit: fraction ?? l.fit, fitLabel: label } : l)),
+      });
     }
+    finishLoad();
   };
 
   const pickShape = (s: Shape) => {
@@ -297,7 +366,7 @@ export default function App() {
         </div>
         <p className="lede">Pick a shape, drag it over the streets, and snap it into a route you can actually run.</p>
 
-        <button className="btn btn-ghost btn-locate" disabled={busy || !graph} onClick={locate}>
+        <button ref={locateBtnRef} className="btn btn-ghost btn-locate" disabled={busy || !graph} onClick={locate}>
           {locating ? 'Locating…' : '◎  Use my location'}
         </button>
         {pin && (
@@ -392,6 +461,8 @@ export default function App() {
         route={routeLine}
         busy={busy}
         pin={pin}
+        focus={focus}
+        loading={hidesOldRoute(load)}
         onSetPin={setStartPin}
         fitKey={fitKey}
         onShapeDrag={(cx, cy) => {
@@ -399,7 +470,19 @@ export default function App() {
           if (current) clearRoute();
         }}
         onShapeDragEnd={(cx, cy) => runSnap({ ...place, cx, cy }, shape, target)}
-      />
+      >
+        {load && (
+          <LoadingCard
+            load={load}
+            onCancel={cancelLoad}
+            onClose={finishLoad}
+            onRetry={() => {
+              setLoad(null);
+              setTimeout(() => void locate(), 0);
+            }}
+          />
+        )}
+      </MapCanvas>
     </div>
   );
 }

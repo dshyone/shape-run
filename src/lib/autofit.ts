@@ -50,6 +50,7 @@ interface Scored extends Cand {
 }
 
 export type AutoFitResult =
+  | { kind: 'cancelled' }
   | { kind: 'empty'; reason: 'bounds' | 'pin' }
   | { kind: 'ok'; fits: Fit[]; before: number; tried: number; secs: number };
 
@@ -67,7 +68,10 @@ export interface AutoFitOptions {
    * and the search slides points of the outline onto the pin instead of searching a grid around the shape.
    */
   pin?: Pt | null;
-  onProgress?: (label: string) => void;
+  /** label for the current step, and how far through the whole search it is (0 to 1) */
+  onProgress?: (label: string, fraction?: number) => void;
+  /** abort the search; it then resolves with { kind: 'cancelled' } */
+  signal?: AbortSignal;
 }
 
 /**
@@ -75,7 +79,7 @@ export interface AutoFitOptions {
  * Coarse pass (1 snap per placement) -> keep 5 diverse picks -> polish each -> fit distance -> top 3.
  */
 export async function autoFit(o: AutoFitOptions): Promise<AutoFitResult> {
-  const { G, shape, targetKm, base, upright, onProgress } = o;
+  const { G, shape, targetKm, base, upright, onProgress, signal } = o;
   const pin = o.pin ?? null;
   const t0 = performance.now();
   const before = o.currentMatch ?? fitDistance(G, shape, targetKm, base.cx, base.cy, base.rot, base.size).match;
@@ -124,8 +128,10 @@ export async function autoFit(o: AutoFitOptions): Promise<AutoFitResult> {
       scored.push({ ...c, score: sc });
     }
     if (k % 12 === 11) {
-      onProgress?.(`Searching… ${Math.round((100 * (k + 1)) / cands.length)}%`);
+      // the coarse pass is most of the work, so it fills the first 80% of the bar
+      onProgress?.(`Searching… ${Math.round((100 * (k + 1)) / cands.length)}%`, (0.8 * (k + 1)) / cands.length);
       await tick();
+      if (signal?.aborted) return { kind: 'cancelled' };
     }
   }
   if (!scored.length) return { kind: 'empty', reason: pin ? 'pin' : 'bounds' };
@@ -139,8 +145,9 @@ export async function autoFit(o: AutoFitOptions): Promise<AutoFitResult> {
   }
 
   // polish: nudge each pick by half a step and a few degrees
-  onProgress?.('Polishing…');
+  onProgress?.('Polishing…', 0.85);
   await tick();
+  if (signal?.aborted) return { kind: 'cancelled' };
   const fine = upright ? [-5, 0, 5] : [-7, 0, 7];
   for (const p of picks) {
     let best = p;
@@ -157,11 +164,13 @@ export async function autoFit(o: AutoFitOptions): Promise<AutoFitResult> {
         }
     Object.assign(p, best);
     await tick();
+    if (signal?.aborted) return { kind: 'cancelled' };
   }
 
   // fine pass: fit the distance for the best few, then keep the top three
-  onProgress?.('Finishing…');
+  onProgress?.('Finishing…', 0.92);
   await tick();
+  if (signal?.aborted) return { kind: 'cancelled' };
   const opts: Fit[] = [];
   for (const p of picks) {
     let anchor: Anchor | undefined;
@@ -175,6 +184,7 @@ export async function autoFit(o: AutoFitOptions): Promise<AutoFitResult> {
     const fit = fitDistance(G, shape, targetKm, p.cx, p.cy, p.rot, base.size, anchor);
     if (!pin || startDistance(fit.line, pin) <= PIN_MAX_M) opts.push(fit);
     await tick();
+    if (signal?.aborted) return { kind: 'cancelled' };
   }
   if (!opts.length) return { kind: 'empty', reason: 'pin' };
   opts.sort((a, b) => b.match - a.match);
