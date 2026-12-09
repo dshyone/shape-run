@@ -48,6 +48,33 @@ falls back to downloading directly.
    cache, then the shared cache, then the Overpass API. Only the centre of a roughly 1 km grid cell leaves your
    device, never your exact position.
 
+## Prewarming the cache (optional, not done yet)
+
+The shared cache builds an area the first time anyone opens it, then keeps it for everyone after. That first build
+takes about a minute. `scripts/prewarm.mjs` can build a list of cities in advance (`scripts/cities.json`, 14
+city-centre points) so the first visitor doesn't wait:
+
+```bash
+node scripts/prewarm.mjs --site https://shape-run.netlify.app
+```
+
+**Why it could be a good idea.** On Bristol, a cold area took about 55 seconds to build and under 3 seconds to
+serve afterwards. The worst moment to hit that wait is a live demo in front of someone, so building the places you
+will show in advance removes it.
+
+**Its weaknesses.**
+- It covers one roughly 1 km cell per city. A point a few kilometres away in the same city is a different cell, so
+  that visitor still waits.
+- The list of 14 is a guess at useful cities, not based on where real users are. Manchester is already bundled and
+  Bristol was built during testing, so a couple of entries add nothing.
+- It makes real requests to Overpass, a free public service with fair-use limits. It builds one area at a time, so
+  the full list takes about 13 minutes.
+
+**Why it isn't needed yet.** There are no real users, so nobody is waiting. Nothing breaks without it: a new area is
+built on first use and then saved, and if the cache is ever unavailable the app falls back to downloading directly.
+The wait happens once per area, not once per visitor. Worth revisiting before a demo (prewarm the places you plan to
+show, such as your own area) or once people start using the site.
+
 ## Where to read more
 
 - [`PRD.md`](PRD.md): the product plan, goals, risks and success metrics.
