@@ -12,7 +12,7 @@ interface Props {
   graph: Graph | null;
   /** target outline in local metres */
   shapePts: Pt[];
-  /** shape centre (move handle) in local metres */
+  /** shape centre in local metres (the start point of a drag; the shape is dragged from anywhere inside its outline) */
   center: Pt;
   route: Pt[] | null;
   /** where we are loading streets for (degrees): the map flies there and shows a pulsing dot while the card is up */
@@ -45,12 +45,11 @@ const line = (coords: [number, number][]): FeatureCollection => ({
 
 /** Add the overlay sources and layers. Called on every style load, because a style swap wipes them. */
 function installOverlays(map: MLMap) {
-  for (const id of ['coverage', 'outline', 'route', 'handle']) map.addSource(id, { type: 'geojson', data: EMPTY });
+  for (const id of ['coverage', 'outline', 'route']) map.addSource(id, { type: 'geojson', data: EMPTY });
   map.addLayer({ id: 'coverage', type: 'line', source: 'coverage', paint: { 'line-color': cssVar('--muted'), 'line-opacity': 0.5, 'line-width': 1, 'line-dasharray': [4, 6] } });
   map.addLayer({ id: 'route-glow', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cssVar('--route'), 'line-opacity': 0.22, 'line-width': 14 } });
   map.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': cssVar('--route'), 'line-width': 4.5 } });
   map.addLayer({ id: 'outline', type: 'line', source: 'outline', layout: { 'line-join': 'round' }, paint: { 'line-color': cssVar('--ink'), 'line-width': 2, 'line-dasharray': [3.5, 3] } });
-  map.addLayer({ id: 'handle', type: 'circle', source: 'handle', paint: { 'circle-radius': 5, 'circle-color': cssVar('--ink'), 'circle-opacity': 0.85 } });
 }
 
 /** Real map (MapLibre GL + OpenFreeMap tiles) with the target outline and snapped route as layers on top. */
@@ -66,12 +65,12 @@ export function MapCanvas(props: Props) {
   const [error, setError] = useState<string | null>(null);
   const theme = useThemeTick();
 
-  /** Push the current outline, route, handle and coverage box into the map sources. */
+  /** Push the current outline, route and coverage box into the map sources. */
   const pushData = useCallback(() => {
     const map = mapRef.current;
     if (!map || !map.getSource('route')) return;
-    const { graph: G, shapePts, center, route, loading } = propsRef.current;
-    for (const id of ['coverage', 'route-glow', 'route', 'outline', 'handle']) {
+    const { graph: G, shapePts, route, loading } = propsRef.current;
+    for (const id of ['coverage', 'route-glow', 'route', 'outline']) {
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', loading ? 'none' : 'visible');
     }
     const ll = (p: Pt): [number, number] => {
@@ -80,7 +79,7 @@ export function MapCanvas(props: Props) {
     };
     const set = (id: string, data: FeatureCollection) => (map.getSource(id) as GeoJSONSource).setData(data);
     if (!G) {
-      for (const id of ['coverage', 'outline', 'route', 'handle']) set(id, EMPTY);
+      for (const id of ['coverage', 'outline', 'route']) set(id, EMPTY);
       markerRef.current?.remove();
       return;
     }
@@ -88,7 +87,6 @@ export function MapCanvas(props: Props) {
     set('coverage', line([ll([b.minx, b.miny]), ll([b.maxx, b.miny]), ll([b.maxx, b.maxy]), ll([b.minx, b.maxy]), ll([b.minx, b.miny])]));
     set('outline', line(shapePts.map(ll)));
     set('route', line(route ? route.map(ll) : []));
-    set('handle', { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: ll(center) } }] });
     map.setPaintProperty('outline', 'line-opacity', route ? 0.75 : 1);
     const you = pinRef.current;
     if (you) {
