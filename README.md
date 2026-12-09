@@ -75,6 +75,15 @@ built on first use and then saved, and if the cache is ever unavailable the app 
 The wait happens once per area, not once per visitor. Worth revisiting before a demo (prewarm the places you plan to
 show, such as your own area) or once people start using the site.
 
+## Usability
+
+Every user-facing change is audited against Jakob Nielsen's
+[ten usability heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) before it counts as done,
+and the result is logged in [`docs/USABILITY.md`](docs/USABILITY.md): questions tailored to this app, a severity
+scale, a baseline audit of the whole app, and a log of each audit with its findings (some still open, and said so).
+In Claude Code the `usability-audit` skill runs the procedure. An audit is an expert inspection, not user testing,
+so nothing here claims real people find the app easy.
+
 ## Where to read more
 
 - [`PRD.md`](PRD.md): the product plan, goals, risks and success metrics.
@@ -82,6 +91,7 @@ show, such as your own area) or once people start using the site.
   and known gaps. Start here to see what was learned.
 - [`prototype/index.html`](prototype/index.html): the original single-file prototype that the app was ported
   from. The ported code is checked against it in `tests/`.
+- [`docs/USABILITY.md`](docs/USABILITY.md): the usability framework, baseline audit and audit log.
 - [`NOTICE.md`](NOTICE.md): data and licence attributions (OpenStreetMap, OpenFreeMap).
 
 ## Stack
