@@ -123,6 +123,8 @@ export default function App() {
       const lead = automatic ? 'Found the best spot near you. ' : pinPt ? `Kept within ${PIN_MAX_M} m of your pin. ` : '';
       if (top[0].match > before) {
         showResult(top[0]);
+        // the automatic search can move the shape off-screen from where the map was centred: bring it back
+        if (automatic) setFitKey((k) => k + 1);
         setStatus(`${lead}Tried ${tried} placements in ${s} s. Shape match ${before}% → ${top[0].match}%.`);
       } else {
         setStatus(`${lead}Tried ${tried} placements in ${s} s. ${automatic ? 'Where you are' : 'Your placement'} (${before}%) was already the best nearby. Other options below.`);
