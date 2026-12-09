@@ -128,7 +128,9 @@ export function MapCanvas(props: Props) {
           maxZoom: 19,
           dragRotate: false,
           pitchWithRotate: false,
-          attributionControl: { compact: true },
+          // keep the credit expanded: OpenMapTiles asks for it to be visibly shown, and OpenStreetMap's guidelines allow collapsing it
+          // only if it started visible, so never collapse it at all
+          attributionControl: { compact: false },
         });
         map = m;
         m.touchZoomRotate.disableRotation();
