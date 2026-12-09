@@ -62,6 +62,7 @@ Newest first. Finding IDs (F-nn) link to the findings table.
 
 | ID | Date | Change | Heuristics that raised findings | Outcome |
 | --- | --- | --- | --- | --- |
+| A-008 | 2026-12-09 | The shape's centre dot on the map (reported by the owner while testing on a phone) | 1 and 4 improved; 8 checked | The dark dot in the middle of the shape was a leftover move handle from the prototype; dragging works from anywhere inside the outline, so it was removed. F-24 fixed. Self-audit. Checked on desktop: dot gone, drag still moves and re-snaps the route. Not checked: a real phone, touch dragging |
 | A-007 | 2026-12-09 | The map credit on phones (F-18): what the data providers require, and whether the credit stays visible (a release and usability audit) | 1 improved; 8 checked | Read the OpenStreetMap Foundation's guidelines, OpenFreeMap's terms and the OpenMapTiles licence. OpenStreetMap allows the credit to collapse and OpenMapTiles is silent, so the credit is now never collapsed. F-18 fixed and re-rated Minor; one new finding, F-23. Self-audit. Checked at 375, 320 and 1280 px. Not checked: a real phone, contrast measured numerically, any legal review |
 | A-002 | 2026-12-09 | Phone fixes: a status bar fixed to the bottom of the screen so messages are seen wherever you are scrolled to; the map scrolls into view when a load starts; and a short "tap to set your start" hint on phones that stays until you use it. Also verified the Netlify badge was switched off | 1, 6 improved; 3, 9 raised new findings; 2, 4, 5, 7, 8, 10 checked | Fixes F-01 and F-05, confirms F-13 resolved. Five new findings (F-18 to F-22). Self-audit, not independent. Checked at 375 x 812 and 1280 x 800 with pointer events (not a real touchscreen). Not checked: a real phone, a real screen reader, keyboard tabbing to the dismiss button |
 | A-001 | 2026-12-09 | Loading state for "Use my location": a progress card over the map (three steps, what is happening now, elapsed time, a bar), the map flying to your location, Cancel and Esc, and error cards with Try again | 1, 3, 9 improved; 2, 4, 6, 7, 8, 10 checked; new findings F-14 to F-16 | Fixes F-02 and F-03, and F-04 for loading errors. Self-audit, not independent. Checked at 375 x 812, 768 x 1024, 1024 x 768 and 1280 x 800, with Esc and a pointer click, and a denied location. Not checked: a real screen reader, reduced motion in a browser, or any real user. See below |
@@ -97,6 +98,7 @@ Status is **Open**, **Fixed** (with the audit that fixed it), or **Untested** (n
 | F-21 | 7, 1 Flexibility, visibility | Untested | The new bar and hint have not been tried on a real touchscreen (tap versus pan and pinch), with a real screen reader, or by tabbing to the dismiss button | Untested |
 | F-22 | 9 Errors | Minor | Messages that need action ("No room to search here", clipboard blocked) now appear in a bar that fades, instead of staying put. They remain in the control panel, but on a phone that is below the map | Open |
 | F-23 | 1 Visibility | Minor | The map credit text is small (11 px) on a pale translucent strip. It reads clearly in screenshots on phone and laptop, but its contrast has not been measured against an accessibility standard | Open |
+| F-24 | 4 Consistency | Minor | A dark dot sat in the middle of the shape and looked like a handle or a start marker, but did nothing (dragging works from anywhere inside the outline). With the start pin and the route's Start marker it made three dots close together | Fixed (A-008) |
 
 **What the baseline found working well:** buttons change label while working ("Snapping…", "Searching… 42%");
 the shape-match score makes quality visible and a poor result is called out in plain words; the pin can be cleared;
@@ -198,3 +200,30 @@ links point to openfreemap.org, openmaptiles.org and openstreetmap.org/copyright
 | 10 | Help and documentation | The links give the origin and licence of the data |
 
 **Not checked:** a real phone, the credit's contrast measured numerically (F-23), and any independent or legal review.
+
+## A-008: the shape's centre dot (2026-12-09)
+
+**Why.** The owner, testing on an Android phone, asked why a dot always sits in the middle of the shape, and why there are two
+dots once "Use my location" has placed the pin. The dot was the move handle from the first prototype. In the app you drag the
+shape from anywhere inside its outline, so the dot had no job.
+
+**Change.** The handle layer was removed from `src/components/MapCanvas.tsx`. Dragging is untouched, since it never depended on
+the dot.
+
+**How it was checked.** On desktop: the dot is gone; dragging the shape moves it and the route re-snaps (8.19 km, 73%); the Start
+marker and the legend and credit are still shown. Typecheck, 103 tests and the build pass.
+
+| # | Heuristic | Result |
+| --- | --- | --- |
+| 1 | Visibility of system status | Improved: fewer markers, so the start is easier to find |
+| 2 | Match with the real world | No issue found |
+| 3 | User control and freedom | Not affected; the hint still says "drag the shape to move it" |
+| 4 | Consistency and standards | **Improved.** A mark that looked interactive but was not is gone (F-24). F-07 (route Start vs start pin) is unchanged |
+| 5 | Error prevention | Not affected |
+| 6 | Recognition rather than recall | No issue found |
+| 7 | Flexibility and efficiency | Not affected |
+| 8 | Aesthetic and minimalist design | Improved: one less decorative mark |
+| 9 | Recognise, diagnose, recover from errors | Not affected |
+| 10 | Help and documentation | The drag hint is the only cue; it stays |
+
+**Not checked.** A real phone and touch dragging. Without the dot there is no visible cue for where the shape's centre is.
