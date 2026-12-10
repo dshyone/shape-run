@@ -62,6 +62,7 @@ Newest first. Finding IDs (F-nn) link to the findings table.
 
 | ID | Date | Change | Heuristics that raised findings | Outcome |
 | --- | --- | --- | --- | --- |
+| A-009 | 2026-12-10 | New splash screen shown when the page opens (copy: "Clock the km. Make it fun. Make shapes.") | 1, 3, 7 and 8 checked; 2 improved | Full-screen welcome with the app name, a pizza outline drawing itself, the three lines and a status line. Leaves by itself once the first route has snapped (never before 1.5 s, never later than 8 s); Skip button and Esc leave at once; shown once per tab session; page behind is inert while it shows. Two findings, F-25 and F-26. Self-audit. Checked on desktop and at 375 px (dark theme), Skip, and the once-a-session rule. Not checked: light theme on screen, a slow connection, a real phone, a screen reader, whether the copy lands with real users |
 | A-008 | 2026-12-09 | The shape's centre dot on the map (reported by the owner while testing on a phone) | 1 and 4 improved; 8 checked | The dark dot in the middle of the shape was a leftover move handle from the prototype; dragging works from anywhere inside the outline, so it was removed. F-24 fixed. Self-audit. Checked on desktop: dot gone, drag still moves and re-snaps the route. Not checked: a real phone, touch dragging |
 | A-007 | 2026-12-09 | The map credit on phones (F-18): what the data providers require, and whether the credit stays visible (a release and usability audit) | 1 improved; 8 checked | Read the OpenStreetMap Foundation's guidelines, OpenFreeMap's terms and the OpenMapTiles licence. OpenStreetMap allows the credit to collapse and OpenMapTiles is silent, so the credit is now never collapsed. F-18 fixed and re-rated Minor; one new finding, F-23. Self-audit. Checked at 375, 320 and 1280 px. Not checked: a real phone, contrast measured numerically, any legal review |
 | A-002 | 2026-12-09 | Phone fixes: a status bar fixed to the bottom of the screen so messages are seen wherever you are scrolled to; the map scrolls into view when a load starts; and a short "tap to set your start" hint on phones that stays until you use it. Also verified the Netlify badge was switched off | 1, 6 improved; 3, 9 raised new findings; 2, 4, 5, 7, 8, 10 checked | Fixes F-01 and F-05, confirms F-13 resolved. Five new findings (F-18 to F-22). Self-audit, not independent. Checked at 375 x 812 and 1280 x 800 with pointer events (not a real touchscreen). Not checked: a real phone, a real screen reader, keyboard tabbing to the dismiss button |
@@ -99,6 +100,8 @@ Status is **Open**, **Fixed** (with the audit that fixed it), or **Untested** (n
 | F-22 | 9 Errors | Minor | Messages that need action ("No room to search here", clipboard blocked) now appear in a bar that fades, instead of staying put. They remain in the control panel, but on a phone that is below the map | Open |
 | F-23 | 1 Visibility | Minor | The map credit text is small (11 px) on a pale translucent strip. It reads clearly in screenshots on phone and laptop, but its contrast has not been measured against an accessibility standard | Open |
 | F-24 | 4 Consistency | Minor | A dark dot sat in the middle of the shape and looked like a handle or a start marker, but did nothing (dragging works from anywhere inside the outline). With the start pin and the route's Start marker it made three dots close together | Fixed (A-008) |
+| F-25 | 1 Visibility | Minor | The splash leaves when the first route has snapped, not when the map tiles have drawn, so on a slow connection someone could see the splash end and then a blank map for a moment | Open (untested on a slow connection) |
+| F-26 | 7 Efficiency | Minor | The splash always stays at least 1.5 s, even when the app is ready sooner, so a first-time visitor on a fast connection waits a little for nothing. Skip and Esc are the way out, and it shows once per tab session | Open |
 
 **What the baseline found working well:** buttons change label while working ("Snapping…", "Searching… 42%");
 the shape-match score makes quality visible and a poor result is called out in plain words; the pin can be cleared;
@@ -227,3 +230,36 @@ marker and the legend and credit are still shown. Typecheck, 103 tests and the b
 | 10 | Help and documentation | The drag hint is the only cue; it stays |
 
 **Not checked.** A real phone and touch dragging. Without the dot there is no visible cue for where the shape's centre is.
+
+## A-009: the splash screen (2026-12-10)
+
+**Why.** The owner asked for a splash or loading screen on landing, with the line "Clocking miles. Make it fun. Make shapes". The
+page opens straight onto a map and a control rail while the street data is still loading, so the first seconds show a half-ready
+app.
+
+**Change.** New `src/components/Splash.tsx` and `src/lib/splash.ts`, wired in `src/App.tsx`. A full-screen overlay with the
+wordmark, a pizza outline that draws itself in the route colour, three short lines and a status line ("Loading the streets…",
+then "Still loading the streets…" after 4 s). It leaves by fading out when the first route has snapped, after at least 1.5 s; at
+8 s it leaves anyway so a failed load cannot trap anyone; Skip and Esc leave at once. It shows once per tab session. While it is
+up, the app behind it is `inert` and focus sits on Skip. The copy was changed from "Clocking miles" to "Clock the km." because the
+app shows kilometres everywhere. Reduced-motion users get the finished drawing with no animation.
+
+**How it was checked.** In the browser at desktop and 375 px, dark theme: the splash shows with the drawing starting, leaves by
+itself, does not come back after a reload in the same tab, Skip works and had focus, the Skip button is 44 px tall, the page behind
+is no longer inert afterwards. Typecheck and 107 tests pass (4 new, for the timing rules).
+
+| # | Heuristic | Result |
+| --- | --- | --- |
+| 1 | Visibility of system status | Pass: a status line says what is happening; after 4 s it says it is still working. F-25: it does not wait for the map tiles |
+| 2 | Match with the real world | Improved: the copy says what the app does in plain words; kilometres match the rest of the app |
+| 3 | User control and freedom | Pass: Skip and Esc leave at any time, and the 8 s cap means it cannot trap anyone |
+| 4 | Consistency and standards | Pass: same fonts, colours and wordmark as the app, in light and dark tokens |
+| 5 | Error prevention | Not affected |
+| 6 | Recognition rather than recall | Not affected |
+| 7 | Flexibility and efficiency | F-26: a fixed 1.5 s minimum. Mitigated by Skip and once-per-session |
+| 8 | Aesthetic and minimalist design | Pass: one drawing, one name, three lines, one status line |
+| 9 | Recognise, diagnose, recover from errors | If the street data fails to load, the splash leaves at 8 s and the existing error message shows behind it |
+| 10 | Help and documentation | Not affected |
+
+**Not checked.** The light theme on screen (the preview stayed in dark), a slow or offline connection, a real phone, a screen
+reader, and whether people understand or like the copy. Self-audit, not user testing.

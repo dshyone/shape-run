@@ -162,3 +162,25 @@ input[type=range]{flex:1;accent-color:var(--route);min-width:0}
   .snackbar-text{flex:1;min-width:0}
   .snackbar-close{display:grid;place-items:center;flex:none;width:36px;height:36px;border:0;border-radius:8px;background:var(--chip);color:var(--ink);font:400 20px/1 var(--font-body);cursor:pointer}
 }
+
+/* ---- splash: welcome screen on landing ---- */
+.splash{position:fixed;inset:0;z-index:50;background:var(--paper);color:var(--ink);display:grid;place-items:center;
+  padding:max(24px,env(safe-area-inset-top,0px)) 24px max(24px,env(safe-area-inset-bottom,0px));transition:opacity .3s ease}
+.splash.is-leaving{opacity:0;pointer-events:none}
+.splash-skip{position:absolute;top:max(14px,env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));min-width:44px;min-height:44px;padding:0 14px;
+  border:0;border-radius:10px;background:var(--chip);color:var(--ink);font:600 14px var(--font-body);cursor:pointer}
+.splash-skip:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.splash-body{display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px;max-width:420px}
+.splash-art{width:min(200px,46vw);height:auto;overflow:visible}
+.splash-art polyline{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.splash-ghost{stroke:var(--line);stroke-width:5}
+.splash-route{stroke:var(--route);stroke-width:5;stroke-dasharray:100;stroke-dashoffset:100;animation:splash-draw 1.8s ease-in-out .15s forwards}
+@keyframes splash-draw{to{stroke-dashoffset:0}}
+.splash-name{font:800 40px/1 var(--font-display);letter-spacing:-.02em}
+.splash-name span{color:var(--route)}
+.splash-copy{margin:0;display:flex;flex-direction:column;gap:2px;font:500 19px/1.35 var(--font-display)}
+.splash-status{margin:0;font:400 12.5px var(--font-body);color:var(--muted)}
+@media (prefers-reduced-motion:reduce){
+  .splash{transition:none}
+  .splash-route{animation:none;stroke-dashoffset:0}
+}

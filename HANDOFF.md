@@ -149,3 +149,9 @@ Follow PRD.md, "Next: build in Claude Code":
 - The map credit is now always shown in full (`attributionControl: { compact: false }` in `src/components/MapCanvas.tsx`) instead of collapsing to an "i" button after the first interaction on phones. OpenStreetMap's attribution guidelines allow collapsing after interaction; the OpenMapTiles licence asks for its credit to be "visibly" shown and says nothing about collapsing, so the safer choice was to never collapse it. Checked at 375, 320 and 1280 px.
 - F-18 is fixed (and was over-rated at Major: re-rated Minor). F-23 (the credit text is small, contrast unmeasured) is open. This is my reading of published terms, not legal advice.
 
+
+## Splash screen (audit A-009, 2026-12-10)
+
+- `src/components/Splash.tsx` + `src/lib/splash.ts`, wired in `src/App.tsx`. A full-screen welcome on landing: wordmark, a pizza outline drawing itself, "Clock the km. / Make it fun. / Make shapes.", and a status line.
+- It leaves when the first route has snapped (`current !== null`), never before 1.5 s and never after 8 s; Skip and Esc leave at once; shown once per tab session (`sessionStorage`). The `.app` is `inert` while it shows. Reduced motion: finished drawing, no animation.
+- Open (minor): it does not wait for map tiles (F-25) and has a fixed 1.5 s minimum (F-26). Not checked: light theme on screen, slow network, a real phone, a screen reader.

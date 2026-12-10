@@ -4,6 +4,8 @@ import { MapCanvas } from './components/MapCanvas';
 import { LoadingCard } from './components/LoadingCard';
 import { RangeField } from './components/RangeField';
 import { Snackbar } from './components/Snackbar';
+import { Splash } from './components/Splash';
+import { splashAlreadySeen } from './lib/splash';
 import { autoFit } from './lib/autofit';
 import { fitDistance, fitSizeToTarget, type Fit } from './lib/fit';
 import { buildGpx, downloadGpx, gpxFilename } from './lib/gpx';
@@ -43,6 +45,7 @@ export default function App() {
   const [areaName, setAreaName] = useState('Manchester');
   const [locating, setLocating] = useState(false);
   const [load, setLoad] = useState<LoadState | null>(null);
+  const [splash, setSplash] = useState(() => !splashAlreadySeen());
   const [focus, setFocus] = useState<{ lat: number; lon: number } | null>(null);
   const busyRef = useRef(false);
   /** lets Cancel stop a location request, a download or an auto-fit search */
@@ -367,7 +370,9 @@ export default function App() {
   const matchClass = current ? (current.match >= 70 ? 'match-good' : 'match-warn') : '';
 
   return (
-    <div className="app">
+    <>
+    {splash && <Splash ready={current !== null} onDone={() => setSplash(false)} />}
+    <div className="app" inert={splash}>
       <Snackbar message={status} suppressed={load !== null} />
       <aside className="rail" aria-label="Route controls">
         <div className="brand">
@@ -494,5 +499,6 @@ export default function App() {
         )}
       </MapCanvas>
     </div>
+    </>
   );
 }
